@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سلة الموظفين</title>
+<meta name="claude:search" content="تطبيق عربي لحساب سلة المبيعات لكل موظف حسب التاريخ: المبلغ مقسوم على عدد الطلبات، والممتازة 14,000 فما فوق. يحتوي على إدخال يومي وتحليل برسوم وأرشيف وتصدير إكسل.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+/* تبويبات أعلى، محتوى بعمود واحد */
+:root{--bg:#f3f6f5;--card:#fff;--fg:#14252b;--mu:#607279;--ac:#0e6e7e;--good:#1d8a55;--bad:#c4463a;--line:#d9e3e1;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f181b;--card:#182428;--fg:#e8f0ef;--mu:#93a7ab;--ac:#3fb0c0;--good:#48c184;--bad:#ee7a6d;--line:#2b3c41;--on:#0f181b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f181b;--card:#182428;--fg:#e8f0ef;--mu:#93a7ab;--ac:#3fb0c0;--good:#48c184;--bad:#ee7a6d;--line:#2b3c41;--on:#0f181b;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Tajawal,Tahoma,sans-serif;font-size:15px;direction:rtl}
+main{max-width:760px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:26px}h2{margin:0 0 10px;font-size:17px}
+.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+nav{display:flex;gap:6px}nav button{flex:1}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;min-width:0}
+button{cursor:pointer;font-weight:700}
+button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;font-weight:700}
+.sq{border:2px solid var(--ac);border-radius:10px;padding:10px 14px}
+.ci{border:2px solid var(--ac);border-radius:50%;width:92px;height:92px;display:grid;place-content:center}
+.hex{width:104px;height:92px;display:grid;place-content:center;color:var(--on);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.g{background:var(--good)}.b{background:var(--bad)}
+.emp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.emp header{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px}
+.emp input{width:100%}
+.tag{font-weight:800;text-align:center;align-self:center}
+.tg{color:var(--good)}.tb{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stats b{display:block;font-size:22px}
+.bar{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.track{position:relative;height:14px;background:var(--line);border-radius:7px}
+.track i{position:absolute;inset:0 0 0 auto;border-radius:7px}
+.track u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg)}
+.del{flex:1;color:var(--bad);border-color:var(--bad)}
+.save{position:sticky;bottom:10px}.save button{width:100%}
+</style>
+<main>
+<div><h1>سلة الموظفين</h1><div class="mu" id="status">جاري تحميل البيانات…</div></div>
+<form id="login" class="card row"><input id="em" type="email" placeholder="الإيميل" autocomplete="username" required style="flex:1"><input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password" required style="flex:1"><button class="main">دخول</button></form>
+<div id="app" hidden style="display:flex;flex-direction:column;gap:14px">
+<nav id="nav"><button data-v="entry" class="on">الإدخال</button><button data-v="stats">التحليل</button><button data-v="arch">الأرشيف</button><button data-v="staff">الموظفين</button></nav>
+
+<section id="v-entry">
+ <div class="card"><h2>شلون تطلع السلة؟</h2>
+  <div class="flow"><span class="sq">مبلغ المبيعات</span>÷<span class="ci">عدد<br>الطلبات</span>=<span class="sq">السلة</span></div>
+  <div class="flow" style="margin-top:12px"><span class="hex g">ممتازة<br>14,000+</span><span class="hex b">سيئة<br>أقل</span></div>
+  <p class="mu" style="margin-bottom:0">مثال: 280,000 دينار ÷ 20 طلب = 14,000 ← ممتازة</p></div>
+ <div class="card" style="margin-top:14px"><div class="row"><label for="day">التاريخ</label><input type="date" id="day"></div>
+  <p class="mu">قبل الساعة 6 الصبح يختار تاريخ اليوم السابق.</p><div id="list"></div></div>
+ <div class="save" style="margin-top:10px"><button class="main" id="save">حفظ بيانات اليوم</button></div>
+ <div class="card" style="margin-top:14px"><h2>حذف البيانات</h2>
+  <div class="row"><button class="del" id="delday">حذف بيانات هذا اليوم</button><button class="del" id="delall">حذف جميع البيانات</button></div>
+  <p class="mu" style="margin-bottom:0">«هذا اليوم» هو التاريخ المختار فوك. الحذف ما يرجع، وأسماء الموظفين تبقى.</p></div>
+</section>
+
+<section id="v-stats" hidden>
+ <div class="card row"><label for="from">من</label><input type="date" id="from"><label for="to">إلى</label><input type="date" id="to"><button class="main" id="xl">تصدير إكسل</button></div>
+ <div id="xlmsg" class="card" role="status" hidden style="margin-top:10px;font-weight:700"></div>
+ <div id="report" style="display:flex;flex-direction:column;gap:14px;margin-top:14px"></div>
+</section>
+
+<section id="v-arch" hidden><div class="card"><h2>الأيام المحفوظة</h2><div id="days"></div></div></section>
+
+<section id="v-staff" hidden><div class="card"><h2>الموظفين</h2>
+ <div class="row"><input id="nn" placeholder="اسم الموظف" style="flex:1"><select id="ns"><option>صباحي</option><option>مسائي اتصال</option><option>مسائي بيجات</option><option>مسائي</option></select><button class="main" id="add">إضافة</button></div>
+ <div id="staff"></div></div></section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const T=14000,$=id=>document.getElementById(id);
+const M='مسائي اتصال',P='مسائي بيجات',S='صباحي';
+const SEED=[['رضا بسام',M],['جعفر عبدالرضا','مسائي'],['زينب احمد',S],['زمان حميد',P],['سجاد حسن',S],['نور وسام',S],['آمنة جميل',S],['زينب شهاب',S],['مصطفى سعد',M],['غيث عصام',M],['مرتضى عبد الرضا',M],['كاظم علي',P],['رسول باسم',P],['نسرين خالد',S],['حارث',M],['علي وليد',M],['مقتدى رحيم',S],['محمد عماد',P],['محمد حسين',P],['مصطفى جواد','مسائي']].map((x,i)=>({id:'e'+(i+1),n:x[0],s:x[1]}));
+let staff=SEED,days={},draft={},db=null,dl=null,ready=false,local=false;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=iso(new Date(Date.now()-6*3600e3));
+$('day').value=$('to').value=today;$('from').value=today.slice(0,8)+'01';
+const num=v=>Number(String(v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d.]/g,''))||0;
+const f=n=>Math.round(n).toLocaleString('en-US');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const rowOf=id=>draft[id]||(days[$('day').value]||{})[id]||{o:'',a:''};
+function mark(tag,r){const o=num(r.o),a=num(r.a);if(!o||!a){tag.className='tag mu';tag.textContent='—';return}const k=a/o;tag.className='tag '+(k>=T?'tg':'tb');tag.textContent=f(k)+(k>=T?' ممتازة':' سيئة')}
+function entry(){const L=$('list');L.textContent='';for(const e of staff){const r=rowOf(e.id),box=el('div','emp'),h=el('header');h.append(el('b',null,e.n),el('span','mu',e.s));box.append(h);const tag=el('div');
+ const mk=(k,ph)=>{const i=el('input');i.id=k+'-'+e.id;i.inputMode='numeric';i.placeholder=ph;i.setAttribute('aria-label',ph+' '+e.n);i.value=r[k]||'';i.oninput=()=>{draft[e.id]={...rowOf(e.id),[k]:i.value};mark(tag,draft[e.id])};return i};
+ box.append(mk('o','عدد الطلبات'),mk('a','المبلغ'),tag);mark(tag,r);L.append(box)}}
+function collect(){const a=$('from').value,b=$('to').value,sum={},rows=[];for(const d of Object.keys(days).sort()){if(d<a||d>b)continue;for(const e of staff){const r=days[d][e.id];if(!r)continue;const o=num(r.o),m=num(r.a);if(!o||!m)continue;rows.push({d,e,o,m,k:m/o});const s=sum[e.id]||(sum[e.id]={e,o:0,m:0});s.o+=o;s.m+=m}}
+ const list=Object.values(sum).map(s=>({...s,k:s.m/s.o})).sort((x,y)=>y.k-x.k);const O=list.reduce((t,x)=>t+x.o,0),Mn=list.reduce((t,x)=>t+x.m,0);
+ const sh={};for(const x of list){const s=sh[x.e.s]||(sh[x.e.s]={o:0,m:0});s.o+=x.o;s.m+=x.m}
+ return{a,b,rows,list,O,M:Mn,k:O?Mn/O:0,good:list.filter(x=>x.k>=T).length,sh}}
+function bars(title,items){const c=el('div','card');c.append(el('h2',null,title));const max=Math.max(T*1.2,...items.map(x=>x[1]));for(const[n,k]of items){const b=el('div','bar'),t=el('div','track'),i=el('i',k>=T?'g':'b'),u=el('u');i.style.width=k/max*100+'%';u.style.right=T/max*100+'%';t.append(i,u);b.append(el('span',null,n),t,el('b',k>=T?'tg':'tb',f(k)));c.append(b)}c.append(el('div','mu','الخط العمودي = 14,000'));return c}
+function stats(){const R=$('report');R.textContent='';const s=collect();if(!s.list.length){R.append(el('div','card mu','ما اكو بيانات محفوظة بهاي الفترة. دخّل أرقام من تبويب الإدخال واضغط حفظ.'));return}
+ const g=el('div','stats');for(const[l,v]of[['السلة العامة',f(s.k)],['مجموع المبيعات',f(s.M)],['عدد الطلبات',f(s.O)],['أفضل موظف',s.list[0].e.n]]){const c=el('div','card');c.append(el('span','mu',l),el('b',null,v));g.append(c)}R.append(g);
+ const d=el('div','card');d.append(el('h2',null,'الممتازين والسيئين'));const fl=el('div','flow');const p=s.good/s.list.length*100,pie=el('div');pie.style.cssText=`width:110px;height:110px;border-radius:50%;background:conic-gradient(var(--good) ${p}%,var(--bad) 0)`;fl.append(pie,el('span','hex g',s.good+' ممتاز'),el('span','hex b',(s.list.length-s.good)+' سيئ'));d.append(fl);
+ const low=s.list.filter(x=>x.k<T);if(low.length)d.append(el('p',null,'يحتاجون متابعة: '+low.map(x=>x.e.n+' (ينقصه '+f(T-x.k)+')').join('، ')));R.append(d);
+ R.append(bars('سلة كل موظف',s.list.map(x=>[x.e.n,x.k])),bars('مقارنة الشفتات',Object.entries(s.sh).map(([n,v])=>[n,v.m/v.o])))}
+function arch(){const D=$('days');D.textContent='';const keys=Object.keys(days).sort().reverse();if(!keys.length)D.append(el('p','mu','بعد ما حفظت أي يوم.'));for(const k of keys){const b=el('button',null,k+' — '+Object.keys(days[k]).length+' موظف');b.style.cssText='width:100%;margin-top:8px';b.onclick=()=>{$('day').value=k;draft={};entry();show('entry')};D.append(b)}}
+function staffView(){const L=$('staff');L.textContent='';for(const e of staff){const r=el('div','row');r.style.cssText='justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;margin-top:8px';const b=el('button',null,'حذف');let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='تأكيد الحذف';return}saveStaff(staff.filter(x=>x.id!==e.id))};r.append(el('span',null,e.n+' · '+e.s),b);L.append(r)}}
+const paint=()=>{entry();stats();arch();staffView()};
+function show(v){for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);$('v-'+b.dataset.v).hidden=b.dataset.v!==v}if(v==='stats')stats()}
+$('nav').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
+$('day').onchange=()=>{draft={};entry()};$('from').onchange=$('to').onchange=stats;
+const say=t=>$('status').textContent=t;
+function keep(){try{localStorage.setItem('basket',JSON.stringify({staff,days}))}catch(e){say('تعذر الحفظ على هذا الجهاز')}}
+async function saveStaff(n){if(!ready)return say('انتظر تحميل البيانات');try{if(local){staff=n;keep()}else{await db.doc('meta/roster').set({list:n});staff=n}paint()}catch(e){say('ما انحفظ، تأكد من صلاحيتك وحاول مرة ثانية')}}
+$('add').onclick=()=>{const n=$('nn').value.trim();if(!n)return;saveStaff([...staff,{id:'e'+Date.now(),n,s:$('ns').value}]);$('nn').value=''};
+async function saveDay(){if(!ready){say('انتظر تحميل البيانات');return false}const d=$('day').value;if(!d)return false;let ok=false;const rows={...(days[d]||{})};for(const[id,r]of Object.entries(draft)){if(num(r.o)||num(r.a))rows[id]={o:num(r.o),a:num(r.a)};else delete rows[id]}
+ const btn=$('save');btn.disabled=true;try{if(local){days[d]=rows;keep()}else{await db.doc('days/'+d).set({rows});days[d]=rows}draft={};ok=true;paint();btn.textContent='انحفظت ✓';say('انحفظت بيانات '+d)}catch(e){btn.textContent='ما انحفظت، جرّب مرة ثانية'}btn.disabled=false;setTimeout(()=>btn.textContent='حفظ بيانات اليوم',2500);return ok}
+$('save').onclick=saveDay;
+const tell=t=>{$('xlmsg').hidden=false;$('xlmsg').textContent=t;say(t)};
+function danger(id,ask,run){const b=$(id),label=b.textContent;let t=0;b.onclick=async()=>{if(!ready)return say('انتظر تحميل البيانات');if(!t){b.textContent=ask();t=setTimeout(()=>{t=0;b.textContent=label},5000);return}clearTimeout(t);t=0;b.disabled=true;try{await run();b.textContent='انحذفت ✓'}catch(e){b.textContent='ما انحذفت، جرّب مرة ثانية'}b.disabled=false;paint();setTimeout(()=>{if(!t)b.textContent=label},2500)}}
+async function drop(keys){for(const k of keys){if(!local)await db.doc('days/'+k).delete();delete days[k]}if(local)keep()}
+danger('delday',()=>'متأكد؟ اضغط لحذف '+$('day').value,async()=>{const d=$('day').value;if(days[d])await drop([d]);draft={};say('انحذفت بيانات '+d)});
+danger('delall',()=>'متأكد من حذف كل الأيام؟ اضغط',async()=>{await drop(Object.keys(days));draft={};say('انحذفت كل البيانات')});
+function pic(s){const c=document.createElement('canvas'),H=90+s.list.length*30;c.width=760;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,760,H);x.direction='rtl';x.textAlign='right';x.fillStyle='#14252b';x.font='bold 20px Tahoma';x.fillText('سلة كل موظف (الخط = 14,000)',740,32);const max=Math.max(T*1.2,...s.list.map(v=>v.k));x.font='15px Tahoma';s.list.forEach((v,i)=>{const y=56+i*30,w=v.k/max*480;x.fillStyle='#14252b';x.fillText(v.e.n,740,y+14);x.fillStyle=v.k>=T?'#1d8a55':'#c4463a';x.fillRect(580-w,y,w,18);x.beginPath();x.arc(755,y+9,4,0,7);x.fill();x.fillText(f(v.k),575-w,y+14)});x.fillStyle='#14252b';x.fillRect(580-T/max*480,46,2,H-60);return{url:c.toDataURL('image/png'),w:760,h:H}}
+$('xl').onclick=async()=>{if(!window.ExcelJS)return tell('مكتبة الإكسل ما تحملت، حدّث الصفحة');tell('دا أجهّز الملف…');
+ if(Object.keys(draft).length){const d=$('day').value;if(!await saveDay())return tell('أرقام اليوم ما انحفظت، اضغط حفظ وتأكد قبل التصدير');if(d<$('from').value)$('from').value=d;if(d>$('to').value)$('to').value=d;stats()}
+ const s=collect();
+ const wb=new ExcelJS.Workbook();
+ const sheet=(name,head,rows,col)=>{const w=wb.addWorksheet(name,{views:[{rightToLeft:true,state:'frozen',ySplit:1}]});w.addRow(head);rows.forEach(r=>w.addRow(r));w.columns.forEach(c=>{c.width=18;c.alignment={horizontal:'center'}});w.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0E6E7E'}}});
+  w.eachRow((r,n)=>{r.eachCell(c=>{c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}});if(n>1&&col){const c=r.getCell(col),ok=c.value==='ممتازة';c.fill={type:'pattern',pattern:'solid',fgColor:{argb:ok?'FFC9EBD6':'FFF6CFCB'}};c.font={color:{argb:'FF14252B'},bold:true}}});[...head.keys()].forEach(i=>{if(/المبلغ|السلة|الطلبات|المبيعات/.test(head[i])&&head[i]!=='تقييم السلة')w.getColumn(i+1).numFmt='#,##0'});return w};
+ const g=k=>k>=T?'ممتازة':'سيئة';
+ if(!s.list.length){sheet('الموظفين',['الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],staff.map(e=>[e.n,e.s,'','','','']));return send(wb,s,'ما اكو أرقام محفوظة بهاي الفترة، فنزل الملف بالأسماء فقط')}
+ sheet('ملخص الموظفين',['الترتيب','الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],s.list.map((x,i)=>[i+1,x.e.n,x.e.s,x.o,x.m,Math.round(x.k),g(x.k)]),7);
+ sheet('التفاصيل اليومية',['التاريخ','الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],s.rows.map(x=>[x.d,x.e.n,x.e.s,x.o,x.m,Math.round(x.k),g(x.k)]),7);
+ const an=sheet('التحليل',['البند','القيمة'],[['الفترة',s.a+' إلى '+s.b],['مجموع المبيعات',f(s.M)],['عدد الطلبات',f(s.O)],['السلة العامة',f(s.k)],['عدد الممتازين',s.good],['عدد السيئين',s.list.length-s.good],['أفضل موظف',s.list[0].e.n],['أقل سلة',s.list.at(-1).e.n],...Object.entries(s.sh).map(([n,v])=>['سلة '+n,f(v.m/v.o)])]);an.getColumn(2).width=28;
+ const p=pic(s);an.addImage(wb.addImage({base64:p.url,extension:'png'}),{tl:{col:3,row:0},ext:{width:p.w,height:p.h}});
+ return send(wb,s,'تم تجهيز ملف الإكسل ✓')};
+async function send(wb,s,done){try{const data=new Blob([await wb.xlsx.writeBuffer()]);if(!dl)return tell('التنزيل غير متاح بهاي الشاشة. افتح التطبيق من متصفح Chrome على claude.ai');await dl.save({filename:`سلة_الموظفين_${s.a}_${s.b}.xlsx`,data});tell(done)}
+ catch(e){const c=e&&e.code;tell(c==='declined'?'التنزيل انلغى. اضغط تصدير ووافق على التنزيل':c==='host_unavailable'?'هذا التطبيق ما يگدر يحفظ ملفات. افتحه من المتصفح':'ما تنزل الملف ('+(c||e.message)+')')}}
+paint();
+// ===== الصق إعدادات مشروعك من Firebase هنا =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCjCUtKRUxZQ1CoMpBOiqwqDexnFYhB9pQ",
+  authDomain: "cinderella-basket.firebaseapp.com",
+  projectId: "cinderella-basket",
+  appId: "1:619241276624:web:398076c46fb102dabf8ad5"
+};
+// ===============================================
+dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
+function start(){let a=false,b=false,m='';
+ const done=()=>{if(a&&b){ready=true;say('متصل بقاعدة البيانات ✓')}};
+ const fail=()=>say('ماكو صلاحية أو ماكو اتصال. تأكد من قواعد Firestore');
+ const typing=()=>document.activeElement&&document.activeElement.closest('#list');
+ db.doc('meta/roster').onSnapshot(s=>{if(s.exists)staff=[...s.data().list];a=true;done();if(!typing())paint()},fail);
+ db.collection('days').onSnapshot(q=>{days={};q.docs.forEach(d=>days[d.id]=d.data().rows);b=true;done();if(typing()){stats();arch()}else paint()},fail)}
+if(!window.firebase||firebaseConfig.apiKey==='PASTE_HERE'){say('لازم تلصق إعدادات Firebase داخل الملف')}
+else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=firebase.auth();let on=false;
+ $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
+ auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('app').hidden=!u;if(u&&!on){on=true;start()}else if(!u){if(on)location.reload();else say('سجّل دخولك')}})}
+</script>
+
+</html>
