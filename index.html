@@ -46,6 +46,7 @@ button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
 <div><h1>سلة الموظفين</h1><div class="mu" id="status">جاري تحميل البيانات…</div></div>
 <form id="login" class="card row"><input id="em" type="email" placeholder="الإيميل" autocomplete="username" required style="flex:1"><input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password" required style="flex:1"><button class="main">دخول</button></form>
 <div id="app" hidden style="display:flex;flex-direction:column;gap:14px">
+<button id="out">تسجيل خروج</button>
 <nav id="nav"><button data-v="entry" class="on">الإدخال</button><button data-v="stats">التحليل</button><button data-v="arch">الأرشيف</button><button data-v="staff">الموظفين</button></nav>
 
 <section id="v-entry">
@@ -79,6 +80,9 @@ button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+const ROLES={'ahmudali128@gmail.com':'admin','leader@cinderella-basket.com':'leader','staff@cinderella-basket.com':'staff'};
+const NAMES={admin:'الإدارة',leader:'التيم ليدر',staff:'الموظفين'};
+let role='staff';
 const T=14000,$=id=>document.getElementById(id);
 const M='مسائي اتصال',P='مسائي بيجات',S='صباحي';
 const SEED=[['رضا بسام',M],['جعفر عبدالرضا','مسائي'],['زينب احمد',S],['زمان حميد',P],['سجاد حسن',S],['نور وسام',S],['آمنة جميل',S],['زينب شهاب',S],['مصطفى سعد',M],['غيث عصام',M],['مرتضى عبد الرضا',M],['كاظم علي',P],['رسول باسم',P],['نسرين خالد',S],['حارث',M],['علي وليد',M],['مقتدى رحيم',S],['محمد عماد',P],['محمد حسين',P],['مصطفى جواد','مسائي']].map((x,i)=>({id:'e'+(i+1),n:x[0],s:x[1]}));
@@ -92,7 +96,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const rowOf=id=>draft[id]||(days[$('day').value]||{})[id]||{o:'',a:''};
 function mark(tag,r){const o=num(r.o),a=num(r.a);if(!o||!a){tag.className='tag mu';tag.textContent='—';return}const k=a/o;tag.className='tag '+(k>=T?'tg':'tb');tag.textContent=f(k)+(k>=T?' ممتازة':' سيئة')}
 function entry(){const L=$('list');L.textContent='';for(const e of staff){const r=rowOf(e.id),box=el('div','emp'),h=el('header');h.append(el('b',null,e.n),el('span','mu',e.s));box.append(h);const tag=el('div');
- const mk=(k,ph)=>{const i=el('input');i.id=k+'-'+e.id;i.inputMode='numeric';i.placeholder=ph;i.setAttribute('aria-label',ph+' '+e.n);i.value=r[k]||'';i.oninput=()=>{draft[e.id]={...rowOf(e.id),[k]:i.value};mark(tag,draft[e.id])};return i};
+ const mk=(k,ph)=>{const i=el('input');i.id=k+'-'+e.id;i.inputMode='numeric';i.placeholder=ph;i.setAttribute('aria-label',ph+' '+e.n);i.value=r[k]||'';i.readOnly=role==='staff';i.oninput=()=>{draft[e.id]={...rowOf(e.id),[k]:i.value};mark(tag,draft[e.id])};return i};
  box.append(mk('o','عدد الطلبات'),mk('a','المبلغ'),tag);mark(tag,r);L.append(box)}}
 function collect(){const a=$('from').value,b=$('to').value,sum={},rows=[];for(const d of Object.keys(days).sort()){if(d<a||d>b)continue;for(const e of staff){const r=days[d][e.id];if(!r)continue;const o=num(r.o),m=num(r.a);if(!o||!m)continue;rows.push({d,e,o,m,k:m/o});const s=sum[e.id]||(sum[e.id]={e,o:0,m:0});s.o+=o;s.m+=m}}
  const list=Object.values(sum).map(s=>({...s,k:s.m/s.o})).sort((x,y)=>y.k-x.k);const O=list.reduce((t,x)=>t+x.o,0),Mn=list.reduce((t,x)=>t+x.m,0);
@@ -149,7 +153,7 @@ const firebaseConfig = {
 // ===============================================
 dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
 function start(){let a=false,b=false,m='';
- const done=()=>{if(a&&b){ready=true;say('متصل بقاعدة البيانات ✓')}};
+ const done=()=>{if(a&&b){ready=true;say('متصل ✓ حساب '+NAMES[role])}};
  const fail=()=>say('ماكو صلاحية أو ماكو اتصال. تأكد من قواعد Firestore');
  const typing=()=>document.activeElement&&document.activeElement.closest('#list');
  db.doc('meta/roster').onSnapshot(s=>{if(s.exists)staff=[...s.data().list];a=true;done();if(!typing())paint()},fail);
@@ -157,7 +161,9 @@ function start(){let a=false,b=false,m='';
 if(!window.firebase||firebaseConfig.apiKey==='PASTE_HERE'){say('لازم تلصق إعدادات Firebase داخل الملف')}
 else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=firebase.auth();let on=false;
  $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
- auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('app').hidden=!u;if(u&&!on){on=true;start()}else if(!u){if(on)location.reload();else say('سجّل دخولك')}})}
+ $('out').onclick=()=>auth.signOut();
+ const access=()=>{const view=role==='staff',admin=role==='admin';$('save').hidden=view;$('xl').hidden=view;$('delday').closest('.card').hidden=!admin;document.querySelector('[data-v=staff]').hidden=!admin};
+ auth.onAuthStateChanged(u=>{if(u){role=ROLES[u.email]||'staff';access()}$('login').hidden=!!u;$('app').hidden=!u;if(u&&!on){on=true;start()}else if(!u){if(on)location.reload();else say('سجّل دخولك')}})}
 </script>
 
 </html>
