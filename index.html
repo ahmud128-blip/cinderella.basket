@@ -178,7 +178,6 @@ else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=f
  $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
  $('out').onclick=()=>auth.signOut();
 $('save').hidden=view;$('xl').hidden=view;$('ai-card').hidden=view;$('delday').closest('.card').hidden=!admin; auth.onAuthStateChanged(u=>{if(u){role=ROLES[u.email]||'staff';access()}$('login').hidden=!!u;$('app').hidden=!u;if(u&&!on){on=true;start()}else if(!u){if(on)location.reload();else say('سجّل دخولك')}})}
-</script>
 // ===== ميزة الذكاء الاصطناعي (Gemini API) =====
 const normAr=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim();
 function getApiKey(ask){
@@ -247,3 +246,4 @@ ${JSON.stringify(namesList)}
 };
 // ===============================================
 </html>
+</script>
