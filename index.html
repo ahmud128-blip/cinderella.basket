@@ -173,63 +173,208 @@ function start(){let a=false,b=false,m='';
  const typing=()=>document.activeElement&&document.activeElement.closest('#list');
  db.doc('meta/roster').onSnapshot(s=>{if(s.exists)staff=[...s.data().list];a=true;done();if(!typing())paint()},fail);
  db.collection('days').onSnapshot(q=>{days={};q.docs.forEach(d=>days[d.id]=d.data().rows);b=true;done();if(typing()){stats();arch()}else paint()},fail)}
-if(!window.firebase||firebaseConfig.apiKey==='PASTE_HERE'){say('لازم تلصق إعدادات Firebase داخل الملف')}
-else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=firebase.auth();let on=false;
- $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
- $('out').onclick=()=>auth.signOut();
-     auth.onAuthStateChanged(u=>{if(u){$('login').hidden=true;if(!on){on=true;start();}}else{$('login').hidden=false;on=false;}})
-// ===== ميزة الذكاء الاصطناعي (Gemini API) =====
-const normAr = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
-function getApiKey(ask) {
-  let k = localStorage.getItem('gemini_api_key');
-  if (!k || ask) {
-    const v = prompt('أدخل مفتاح Gemini API Key (يُحفظ في جهازك فقط):', k || '');
-    if (v !== null) { k = v.trim(); if (k) localStorage.setItem('gemini_api_key', k); else localStorage.removeItem('gemini_api_key'); }
-  }
-  return k;
-}
-if ($('ai-key-btn')) $('ai-key-btn').onclick = () => { const k = getApiKey(true); if ($('ai-status')) $('ai-status').textContent = k ? 'تم حفظ المفتاح على هذا الجهاز ✓' : 'تم مسح المفتاح'; };
-if ($('ai-btn')) $('ai-btn').onclick = () => { if (!getApiKey(false)) return; if ($('ai-file')) $('ai-file').click(); };
-if ($('ai-file')) $('ai-file').onchange = async e => {
-  const file = e.target.files[0]; if (!file) return;
-  const apiKey = getApiKey(false); if (!apiKey) { e.target.value = ''; return; }
-  const st = $('ai-status'); if (st) st.textContent = 'جاري قراءة الصورة واستخراج الأرقام... ⏳';
-  if ($('ai-btn')) $('ai-btn').disabled = true;
-  try {
-    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
-    const namesList = (typeof staff !== 'undefined' ? staff : []).map(x => ({ id: x.id, name: x.n }));
-    const promptText = 'أنت مساعد إدخال بيانات دقيق لمطاعم سندريلا. هذه قائمة الموظفين المعتمدة (id والاسم): ' + JSON.stringify(namesList) + ' . استخرج من الصورة أسماء الموظفين وعدد طلباتهم ومبالغ مبيعاتهم، وطابق كل اسم مع أقرب موظف في القائمة المعتمدة وأرجع id الخاص به. أرجع النتيجة بصيغة JSON فقط بهذا الشكل بدون أي نص إضافي: [{"id":"e1","name":"الاسم في الصورة","orders":15,"amount":250000}]. حوّل الأرقام العربية إلى إنجليزية، وأزل الفواصل والعملة، وإذا لم تجد قيمة ضع 0، وإذا لم يطابق الاسم أحداً اترك id فارغاً.';
-    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }] }],
-        generationConfig: { response_mime_type: 'application/json' }
-      })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error?.message || 'خطأ في الاتصال بـ Gemini');
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-    const items = JSON.parse(text);
-    let matched = 0, unmatched = [];
-    for (const it of items) {
-      let emp = it.id && typeof staff !== 'undefined' ? staff.find(x => x.id === it.id) : null;
-      if (!emp && it.name && typeof staff !== 'undefined') {
-        const tn = normAr(it.name);
-        emp = staff.find(x => normAr(x.n) === tn || normAr(x.n).includes(tn) || tn.includes(normAr(x.n)));
+<script>
+  if (!window.firebase || firebaseConfig.apiKey === 'PASTE_HERE') {
+    say('لازم تلصق إعدادات Firebase داخل الملف أولاً.');
+  } else {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    auth = firebase.auth();
+
+    $('login').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value);
+        $('pw').value = '';
+      } catch (err) {
+        say('فشل الدخول: ' + err.message);
       }
-      if (emp) {
-        const o = typeof num === 'function' ? num(it.orders) : Number(it.orders || 0);
-        const a = typeof num === 'function' ? num(it.amount) : Number(it.amount || 0);
-        if (o || a) { if (typeof draft !== 'undefined') draft[emp.id] = { o: o || '', a: a || '' }; matched++; }
-      } else if (it.name) { unmatched.push(it.name); }
+    };
+
+    $('out').onclick = () => auth.signOut();
+
+    auth.onAuthStateChanged(async u => {
+      if (u) {
+        $('login').hidden = true;
+        $('app').hidden = false;
+        let isAdmin = true;
+        try {
+          const doc = await db.doc('admins/' + u.uid).get();
+          if (doc.exists) isAdmin = doc.data().admin !== false;
+        } catch (_) {}
+        access(isAdmin);
+        if (!on) { on = true; start(); }
+      } else {
+        $('app').hidden = true;
+        $('login').hidden = false;
+        on = false;
+        say('سجّل دخولك.');
+      }
+    });
+
+    if ($('save')) {
+      $('save').onclick = async () => {
+        const day = $('day').value || defaultDay();
+        const rows = {};
+        staff.forEach(x => {
+          const cur = draft[x.id] || (days[day] && days[day][x.id]) || { o: '', a: '' };
+          rows[x.id] = { o: num(cur.o), a: num(cur.a) };
+        });
+        await db.collection('days').doc(day).set({ rows }, { merge: true });
+        draft = {};
+        say('تم حفظ بيانات ' + day);
+      };
     }
-    if (typeof entry === 'function') entry();
-if (st) st.textContent = 'تم تنزيل أرقام ' + matched + ' موظف. راجعها واضغط حفظ بيانات اليوم' + (unmatched.length ? ' - غير مطابقة: ' + unmatched.join(', ') : '');
-} catch (err) { if (st) st.textContent = 'صار خطأ: ' + err.message; } finally {
-    if ($('ai-btn')) $('ai-btn').disabled = false;
-    e.target.value = '';
+
+    if ($('delday')) {
+      $('delday').onclick = async () => {
+        const day = $('day').value;
+        if (!day || !confirm('حذف بيانات ' + day + '؟')) return;
+        await db.collection('days').doc(day).delete();
+        say('تم حذف بيانات ' + day);
+      };
+    }
+
+    if ($('delall')) {
+      $('delall').onclick = async () => {
+        if (!confirm('حذف جميع الأيام؟')) return;
+        const snap = await db.collection('days').get();
+        await Promise.all(snap.docs.map(d => d.ref.delete()));
+        say('تم حذف جميع البيانات');
+      };
+    }
+
+    if ($('xl')) {
+      $('xl').onclick = () => {
+        const day = $('day').value || defaultDay();
+        const rows = days[day] || {};
+        const csv = '\uFEFFالموظف,الطلبات,المبلغ\n' + staff.map(x => `${x.n},${rows[x.id]?.o || 0},${rows[x.id]?.a || 0}`).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `basket-${day}.csv`;
+        a.click();
+      };
+    }
   }
-};
-// ===============================================
+
+  // ===== ميزة الذكاء الاصطناعي (Gemini API) =====
+  const normAr = s => String(s || '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  function getApiKey(ask) {
+    let k = localStorage.getItem('gemini_api_key');
+    if (!k || ask) {
+      const v = prompt('أدخل مفتاح Gemini API Key (يُحفظ في جهازك فقط):', k || '');
+      if (v !== null) {
+        k = v.trim();
+        if (k) localStorage.setItem('gemini_api_key', k);
+        else localStorage.removeItem('gemini_api_key');
+      }
+    }
+    return k;
+  }
+
+  if ($('ai-key-btn')) {
+    $('ai-key-btn').onclick = () => {
+      const k = getApiKey(true);
+      if ($('ai-status')) $('ai-status').textContent = k ? 'تم حفظ المفتاح على هذا الجهاز ✓' : 'تم مسح المفتاح';
+    };
+  }
+
+  if ($('ai-btn')) {
+    $('ai-btn').onclick = () => {
+      if (!getApiKey(false)) return;
+      if ($('ai-file')) $('ai-file').click();
+    };
+  }
+
+  if ($('ai-file')) {
+    $('ai-file').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const apiKey = getApiKey(false);
+      if (!apiKey) { e.target.value = ''; return; }
+
+      const st = $('ai-status');
+      if (st) st.textContent = 'جاري قراءة الصورة واستخراج الأرقام...';
+      if ($('ai-btn')) $('ai-btn').disabled = true;
+
+      try {
+        const b64 = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || '').split(',')[1] || '');
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+
+        const safeStaff = typeof staff !== 'undefined' && Array.isArray(staff) ? staff : [];
+        const namesList = safeStaff.map(x => ({ id: x.id, name: x.n }));
+        const promptText =
+          'أنت مساعد إدخال بيانات دقيق لمطاعم سندريلا. هذه قائمة الموظفين المعتمدة (id والاسم): ' +
+          JSON.stringify(namesList) +
+          ' . استخرج من الصورة أسماء الموظفين وعدد طلباتهم ومبالغ مبيعاتهم، وطابق كل اسم مع أقرب موظف في القائمة المعتمدة وأرجع id الخاص به. أرجع النتيجة بصيغة JSON فقط بهذا الشكل بدون أي نص إضافي: [{"id":"e1","name":"الاسم في الصورة","orders":15,"amount":250000}]. حوّل الأرقام العربية إلى إنجليزية، وأزل الفواصل والعملة، وإذا لم تجد قيمة ضع 0، وإذا لم يطابق الاسم أحداً اترك id فارغاً.';
+
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }
+              ]
+            }],
+            generationConfig: { response_mime_type: 'application/json' }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error((data && data.error && data.error.message) || 'خطأ في الاتصال بـ Gemini');
+
+        const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '[]';
+        const items = JSON.parse(rawText);
+
+        let matched = 0;
+        const unmatched = [];
+
+        for (const it of items) {
+          let emp = it.id ? safeStaff.find(x => x.id === it.id) : null;
+          if (!emp && it.name) {
+            const tn = normAr(it.name);
+            emp = safeStaff.find(x => {
+              const sn = normAr(x.n);
+              return sn === tn || sn.includes(tn) || tn.includes(sn);
+            });
+          }
+          if (emp) {
+            const o = typeof num === 'function' ? num(it.orders) : Number(it.orders || 0);
+            const a = typeof num === 'function' ? num(it.amount) : Number(it.amount || 0);
+            if ((o || a) && typeof draft !== 'undefined') {
+              draft[emp.id] = { o: o || '', a: a || '' };
+              matched++;
+            }
+          } else if (it.name) {
+            unmatched.push(it.name);
+          }
+        }
+
+        if (typeof entry === 'function') entry();
+        if (st) {
+          const extra = unmatched.length ? ' (غير مطابقة: ' + unmatched.join('، ') + ')' : '';
+          st.textContent = 'تم تنزيل أرقام ' + matched + ' موظف. راجعها واضغط حفظ بيانات اليوم.' + extra;
+        }
+      } catch (err) {
+        if (st) st.textContent = 'صار خطأ: ' + (err && err.message ? err.message : String(err));
+      } finally {
+        if ($('ai-btn')) $('ai-btn').disabled = false;
+        e.target.value = '';
+      }
+    };
+  }
 </script>
