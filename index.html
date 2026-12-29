@@ -150,7 +150,6 @@ const sheet = (name, head, rows, col) => {
   const w = wb.addWorksheet(name, {
     views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }]
   });
-  // صف العناوين: كحلي رمادي هادئ مع خط أبيض ناعم
   const hRow = w.addRow(head);
   hRow.height = 28;
   hRow.eachCell(c => {
@@ -163,9 +162,7 @@ const sheet = (name, head, rows, col) => {
       left: { style: 'thin', color: { argb: 'FF475569' } },
       right: { style: 'thin', color: { argb: 'FF475569' } }
     };
-  });
 
-  // صفوف البيانات: أبيض وأوف-وايت هادئ + تلوين ناعم للتقييم
   rows.forEach((r, idx) => {
     const row = w.addRow(r);
     row.height = 22;
