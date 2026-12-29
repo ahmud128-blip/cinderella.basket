@@ -150,7 +150,6 @@ const sheet = (name, head, rows, col) => {
   const w = wb.addWorksheet(name, {
     views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }]
   });
-
   // صف العناوين: كحلي رمادي هادئ مع خط أبيض ناعم
   const hRow = w.addRow(head);
   hRow.height = 28;
@@ -231,7 +230,6 @@ const sheet = (name, head, rows, col) => {
       if (typeof c.value === 'number') c.numFmt = '#,##0';
     });
   }
-
   // ضبط عرض الأعمدة تلقائياً
   w.columns.forEach((column, i) => {
     let maxLen = String(head[i] || '').length;
