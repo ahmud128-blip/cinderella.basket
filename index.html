@@ -177,72 +177,61 @@ if(!window.firebase||firebaseConfig.apiKey==='PASTE_HERE'){say('لازم تلص�
 else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=firebase.auth();let on=false;
  $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
  $('out').onclick=()=>auth.signOut();
-$('save').hidden=view;$('xl').hidden=view;if($('ai-card'))$('ai-card').hidden=view;$('delday').closest('.card').hidden=!admin;// ===== ميزة الذكاء الاصطناعي (Gemini API) =====
-const normAr=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim();
-function getApiKey(ask){
- let k=localStorage.getItem('gemini_api_key');
- if(!k||ask){
-  const v=prompt('أدخل مفتاح Gemini API Key (يُحفظ في جهازك فقط):',k||'');
-  if(v!==null){k=v.trim();if(k)localStorage.setItem('gemini_api_key',k);else localStorage.removeItem('gemini_api_key')}
- }
- return k;
-}
-$('ai-key-btn').onclick=()=>{const k=getApiKey(true);$('ai-status').textContent=k?'تم حفظ المفتاح على هذا الجهاز ✓':'تم مسح المفتاح'};
-$('ai-btn').onclick=()=>{if(!getApiKey(false))return;$('ai-file').click()};
-$('ai-file').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- const apiKey=getApiKey(false);if(!apiKey){e.target.value='';return}
- const st=$('ai-status');st.textContent='جاري قراءة الصورة واستخراج الأرقام... ⏳';
- $('ai-btn').disabled=true;
- try{
-  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
-  const namesList=staff.map(x=>({id:x.id,name:x.n}));
-  const promptText=`أنت مساعد إدخال بيانات دقيق لمطاعم سندريلا.
-هذه قائمة الموظفين المعتمدة (id والاسم):
-${JSON.stringify(namesList)}
-
-استخرج من الصورة أسماء الموظفين وعدد طلباتهم ومبالغ مبيعاتهم، وطابق كل اسم مع أقرب موظف في القائمة المعتمدة وأرجع id الخاص به.
-أرجع النتيجة بصيغة JSON فقط بهذا الشكل بدون أي نص إضافي:
-[
-  {"id": "e1", "name": "الاسم في الصورة", "orders": 15, "amount": 250000}
-]
-ملاحظات:
-- حوّل الأرقام العربية (٠١٢٣٤٥٦٧٨٩) إلى إنجليزية.
-- أزل الفواصل والعملة من المبلغ.
-- إذا لم تجد قيمة واضحة ضع 0.
-- إذا لم يطابق الاسم أحداً في القائمة اترك "id": "".`;
-
-  const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-    contents:[{parts:[{text:promptText},{inline_data:{mime_type:file.type||'image/jpeg',data:b64}}]}],
-    generationConfig:{response_mime_type:'application/json'}
-   })
-  });
-  const data=await resp.json();
-  if(!resp.ok)throw new Error(data.error?.message||'خطأ في الاتصال بـ Gemini');
-  const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'[]';
-  const items=JSON.parse(text);
-  let matched=0,unmatched=[];
-  for(const it of items){
-   let emp=it.id?staff.find(x=>x.id===it.id):null;
-   if(!emp&&it.name){
-    const tn=normAr(it.name);
-    emp=staff.find(x=>normAr(x.n)===tn||normAr(x.n).includes(tn)||tn.includes(normAr(x.n)));
-   }
-   if(emp){
-    const o=num(it.orders),a=num(it.amount);
-    if(o||a){draft[emp.id]={o:o||'',a:a||''};matched++}
-   }else if(it.name){unmatched.push(it.name)}
+     auth.onAuthStateChanged(u=>{if(u){$('login').hidden=true;if(!on){on=true;start();}}else{$('login').hidden=false;on=false;}})
+// ===== ميزة الذكاء الاصطناعي (Gemini API) =====
+const normAr = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+function getApiKey(ask) {
+  let k = localStorage.getItem('gemini_api_key');
+  if (!k || ask) {
+    const v = prompt('أدخل مفتاح Gemini API Key (يُحفظ في جهازك فقط):', k || '');
+    if (v !== null) { k = v.trim(); if (k) localStorage.setItem('gemini_api_key', k); else localStorage.removeItem('gemini_api_key'); }
   }
-  entry();
-  st.textContent=`تم تنزيل أرقام ${matched} موظف ✓ راجعها واضغط "حفظ بيانات اليوم".`+(unmatched.length?` (غير مطابقة: ${unmatched.join('، ')})`:'');
- }catch(err){
-  st.textContent='صار خطأ: '+err.message;
- }finally{
-  $('ai-btn').disabled=false;e.target.value='';
- }
+  return k;
+}
+if ($('ai-key-btn')) $('ai-key-btn').onclick = () => { const k = getApiKey(true); if ($('ai-status')) $('ai-status').textContent = k ? 'تم حفظ المفتاح على هذا الجهاز ✓' : 'تم مسح المفتاح'; };
+if ($('ai-btn')) $('ai-btn').onclick = () => { if (!getApiKey(false)) return; if ($('ai-file')) $('ai-file').click(); };
+if ($('ai-file')) $('ai-file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const apiKey = getApiKey(false); if (!apiKey) { e.target.value = ''; return; }
+  const st = $('ai-status'); if (st) st.textContent = 'جاري قراءة الصورة واستخراج الأرقام... ⏳';
+  if ($('ai-btn')) $('ai-btn').disabled = true;
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+    const namesList = (typeof staff !== 'undefined' ? staff : []).map(x => ({ id: x.id, name: x.n }));
+    const promptText = 'أنت مساعد إدخال بيانات دقيق لمطاعم سندريلا. هذه قائمة الموظفين المعتمدة (id والاسم): ' + JSON.stringify(namesList) + ' . استخرج من الصورة أسماء الموظفين وعدد طلباتهم ومبالغ مبيعاتهم، وطابق كل اسم مع أقرب موظف في القائمة المعتمدة وأرجع id الخاص به. أرجع النتيجة بصيغة JSON فقط بهذا الشكل بدون أي نص إضافي: [{"id":"e1","name":"الاسم في الصورة","orders":15,"amount":250000}]. حوّل الأرقام العربية إلى إنجليزية، وأزل الفواصل والعملة، وإذا لم تجد قيمة ضع 0، وإذا لم يطابق الاسم أحداً اترك id فارغاً.';
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }] }],
+        generationConfig: { response_mime_type: 'application/json' }
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error?.message || 'خطأ في الاتصال بـ Gemini');
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+    const items = JSON.parse(text);
+    let matched = 0, unmatched = [];
+    for (const it of items) {
+      let emp = it.id && typeof staff !== 'undefined' ? staff.find(x => x.id === it.id) : null;
+      if (!emp && it.name && typeof staff !== 'undefined') {
+        const tn = normAr(it.name);
+        emp = staff.find(x => normAr(x.n) === tn || normAr(x.n).includes(tn) || tn.includes(normAr(x.n)));
+      }
+      if (emp) {
+        const o = typeof num === 'function' ? num(it.orders) : Number(it.orders || 0);
+        const a = typeof num === 'function' ? num(it.amount) : Number(it.amount || 0);
+        if (o || a) { if (typeof draft !== 'undefined') draft[emp.id] = { o: o || '', a: a || '' }; matched++; }
+      } else if (it.name) { unmatched.push(it.name); }
+    }
+    if (typeof entry === 'function') entry();
+    if (st) st.textContent = `تم تنزيل أرقام ${matched} موظف ✓ راجعها واضغط "حفظ بيانات اليوم".` + (unmatched.length ? ` (غير مطابقة: ${unmatched.join('، ')})` : '');
+  } catch (err) {
+    if (st) st.textContent = 'صار خطأ: ' + err.message;
+  } finally {
+    if ($('ai-btn')) $('ai-btn').disabled = false;
+    e.target.value = '';
+  }
 };
 // ===============================================
-</html>
 </script>
