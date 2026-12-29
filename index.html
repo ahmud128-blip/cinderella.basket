@@ -201,12 +201,12 @@ function start(){let a=false,b=false,m='';
           const doc = await db.doc('admins/' + u.uid).get();
           if (doc.exists) isAdmin = doc.data().admin !== false;
         } catch (_) {}
-if (typeof access === 'function') access(isAdmin);        if (!on) { on = true; start(); }
+if (typeof access === 'function') access(isAdmin); if (!window.__started) { window.__started = true; start(); } 
       } else {
         $('app').hidden = true;
         $('login').hidden = false;
-        on = false;
-        say('سجّل دخولك.');
+window.__started = false;
+say('سجّل دخولك.');
       }
     });
 
