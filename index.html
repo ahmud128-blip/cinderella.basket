@@ -241,14 +241,74 @@ const sheet = (name, head, rows, col) => {
 
   return w;
 };
-const g = k => k > T ? 'ممتازة' : 'سيئة';
- if (!s.list.length) { sheet('الموظفين', ['الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'], staff.map(e => [e.n, e.s, '', '', '', ''])); return send(wb, s, done); }
- sheet('ملخص الموظفين',['الترتيب','الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],s.list.map((x,i)=>[i+1,x.e.n,x.e.s,x.o,x.m,Math.round(x.k),g(x.k)]),7);
- sheet('التفاصيل اليومية',['التاريخ','الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],s.rows.map(x=>[x.d,x.e.n,x.e.s,x.o,x.m,Math.round(x.k),g(x.k)]),7);
- const an=sheet('التحليل',['البند','القيمة'],[['الفترة',s.a+' إلى '+s.b],['مجموع المبيعات',f(s.M)],['عدد الطلبات',f(s.O)],['السلة العامة',f(s.k)],['عدد الممتازين',s.good],['عدد السيئين',s.list.length-s.good],['أفضل موظف',s.list[0].e.n],['أقل سلة',s.list.at(-1).e.n],...Object.entries(s.sh).map(([n,v])=>['سلة '+n,f(v.m/v.o)])]);an.getColumn(2).width=28;
- const p=pic(s);an.addImage(wb.addImage({base64:p.url,extension:'png'}),{tl:{col:3,row:0},ext:{width:p.w,height:p.h}});
- return send(wb,s,'تم تجهيز ملف الإكسل ✓')};
-async function send(wb,s,done){try{const data=new Blob([await wb.xlsx.writeBuffer()]);if(!dl)return tell('التنزيل غير متاح بهاي الشاشة. افتح التطبيق من متصفح Chrome على claude.ai');await dl.save({filename:`سلة_الموظفين_${s.a}_${s.b}.xlsx`,data});tell(done)}
+const g = k => (Number(k) >= T ? 'ممتازة' : 'سيئة');
+
+if (!s.list || !s.list.length) {
+  sheet(
+    'الموظفين',
+    ['الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'],
+    (staff || []).map(e => [e.n, e.s || '', '', '', '', '']),
+    [24, 16, 15, 16, 14, 16]
+  );
+  return send(wb, s, done);
+}
+
+sheet(
+  'ملخص الموظفين',
+  ['الترتيب', 'الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'],
+  s.list.map((x, i) => [
+    i + 1,
+    x.e.n,
+    x.e.s || '',
+    Number(x.o || 0),
+    Number(x.m || 0),
+    Math.round(Number(x.k || 0)),
+    g(x.k)
+  ]),
+  [10, 24, 16, 15, 16, 14, 16]
+);
+
+sheet(
+  'التفاصيل اليومية',
+  ['التاريخ', 'الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'],
+  (s.rows || []).map(x => [
+    x.d,
+    x.e.n,
+    x.e.s || '',
+    Number(x.o || 0),
+    Number(x.m || 0),
+    Math.round(Number(x.k || 0)),
+    g(x.k)
+  ]),
+  [15, 24, 16, 15, 16, 14, 16]
+);
+
+const an = sheet(
+  'ملخص التحليل',
+  ['الفترة', 'البند', 'القيمة'],
+  [
+    [`من ${s.a} إلى ${s.b}`, 'مجموع الطلبات', Number(s.O || 0)],
+    [`من ${s.a} إلى ${s.b}`, 'مجموع المبيعات', Number(s.M || 0)],
+    [`من ${s.a} إلى ${s.b}`, 'السلة العامة', Math.round(Number(s.K || 0))],
+    [`من ${s.a} إلى ${s.b}`, 'عدد الممتازين', Number(s.K_OK || 0)],
+    [`من ${s.a} إلى ${s.b}`, 'عدد السيئين', Number(s.K_BAD || 0)]
+  ],
+  [26, 22, 18]
+);
+
+if (typeof pic === 'function') {
+  const p = pic(s);
+  if (p && p.url) {
+    an.addImage(wb.addImage({ base64: p.url, extension: 'png' }), {
+      tl: { col: 4, row: 0 },
+      ext: { width: p.w, height: p.h }
+    });
+  }
+}
+
+return send(wb, s, done);
+return send(wb, s, () => tell('✓ تم تجهيز ملف الإكسل'));
+ async function send(wb,s,done){try{const data=new Blob([await wb.xlsx.writeBuffer()]);if(!dl)return tell('التنزيل غير متاح بهاي الشاشة. افتح التطبيق من متصفح Chrome على claude.ai');await dl.save({filename:`سلة_الموظفين_${s.a}_${s.b}.xlsx`,data});tell(done)}
  catch(e){const c=e&&e.code;tell(c==='declined'?'التنزيل انلغى. اضغط تصدير ووافق على التنزيل':c==='host_unavailable'?'هذا التطبيق ما يگدر يحفظ ملفات. افتحه من المتصفح':'ما تنزل الملف ('+(c||e.message)+')')}}
 paint();
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
