@@ -150,6 +150,7 @@ const sheet = (name, head, rows, col) => {
   const w = wb.addWorksheet(name, {
     views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }]
   });
+
   const hRow = w.addRow(head);
   hRow.height = 28;
   hRow.eachCell(c => {
@@ -162,6 +163,7 @@ const sheet = (name, head, rows, col) => {
       left: { style: 'thin', color: { argb: 'FF475569' } },
       right: { style: 'thin', color: { argb: 'FF475569' } }
     };
+  });
 
   rows.forEach((r, idx) => {
     const row = w.addRow(r);
@@ -198,7 +200,6 @@ const sheet = (name, head, rows, col) => {
     });
   });
 
-  // صف الإجمالي: رمادي ثلجي هادئ
   if (rows.length > 0 && head.length >= 3) {
     const totalRowData = head.map((_, i) => {
       if (i === 0) return 'الإجمالي';
@@ -227,8 +228,8 @@ const sheet = (name, head, rows, col) => {
       if (typeof c.value === 'number') c.numFmt = '#,##0';
     });
   }
-// ضبط عرض الأعمدة تلقائياً
-   w.columns.forEach((column, i) => {
+
+  w.columns.forEach((column, i) => {
     let maxLen = String(head[i] || '').length;
     rows.forEach(r => {
       const len = String(r[i] || '').length;
@@ -237,7 +238,8 @@ const sheet = (name, head, rows, col) => {
     const customW = Array.isArray(col) ? col[i] : null;
     column.width = customW || Math.min(Math.max(maxLen + 6, 14), 32);
   });
-return w;
+
+  return w;
 };
 const g = k => k > T ? 'ممتازة' : 'سيئة';
  if (!s.list.length) { sheet('الموظفين', ['الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'], staff.map(e => [e.n, e.s, '', '', '', ''])); return send(wb, s, done); }
