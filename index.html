@@ -306,7 +306,6 @@ if (typeof pic === 'function') {
   }
 }
 
-return send(wb, s, done);
 return send(wb, s, () => tell('✓ تم تجهيز ملف الإكسل'));
  async function send(wb,s,done){try{const data=new Blob([await wb.xlsx.writeBuffer()]);if(!dl)return tell('التنزيل غير متاح بهاي الشاشة. افتح التطبيق من متصفح Chrome على claude.ai');await dl.save({filename:`سلة_الموظفين_${s.a}_${s.b}.xlsx`,data});tell(done)}
  catch(e){const c=e&&e.code;tell(c==='declined'?'التنزيل انلغى. اضغط تصدير ووافق على التنزيل':c==='host_unavailable'?'هذا التطبيق ما يگدر يحفظ ملفات. افتحه من المتصفح':'ما تنزل الملف ('+(c||e.message)+')')}}
