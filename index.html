@@ -203,6 +203,7 @@ function start(){let a=false,b=false,m='';
     else role = 'staff';
 
     if (typeof applyRole === 'function') applyRole();
+   if ($('ai-card')) $('ai-card').hidden = (role !== 'admin' && role !== 'leader');
     if (!window.__started) { window.__started = true; start(); }
   } else {
     $('app').hidden = true;
