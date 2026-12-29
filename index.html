@@ -237,9 +237,10 @@ const sheet = (name, head, rows, col) => {
     const customW = Array.isArray(col) ? col[i] : null;
     column.width = customW || Math.min(Math.max(maxLen + 6, 14), 32);
   });
-
-  return w;
-};  w.eachRow((r,n)=>{r.eachCell(c=>{c.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}});if(n>1&&col){const c=r.getCell(col),ok=c.value==='ممتازة';c.fill={type:'pattern',pattern:'solid',fgColor:{argb:ok?'FFC9EBD6':'FFF6CFCB'}};c.font={color:{argb:'FF14252B'},bold:true}}});[...head.keys()].forEach(i=>{if(/المبلغ|السلة|الطلبات|المبيعات/.test(head[i])&&head[i]!=='تقييم السلة')w.getColumn(i+1).numFmt='#,##0'});return w};
+return w;
+};
+const g = k => k > T ? 'ممتازة' : 'سيئة';
+if (!s.list.length) { sheet('الموظفين', ['الموظف', 'الشفت', 'عدد الطلبات', 'المبلغ', 'السلة', 'تقييم السلة'], staff.map(e => [e.n, e.s, '', '', '', ''])); return send(wb, s, done); }
  const g=k=>k>=T?'ممتازة':'سيئة';
  if(!s.list.length){sheet('الموظفين',['الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],staff.map(e=>[e.n,e.s,'','','','']));return send(wb,s,'ما اكو أرقام محفوظة بهاي الفترة، فنزل الملف بالأسماء فقط')}
  sheet('ملخص الموظفين',['الترتيب','الموظف','الشفت','عدد الطلبات','المبلغ','السلة','تقييم السلة'],s.list.map((x,i)=>[i+1,x.e.n,x.e.s,x.o,x.m,Math.round(x.k),g(x.k)]),7);
