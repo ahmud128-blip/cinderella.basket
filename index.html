@@ -3,10 +3,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلة الموظفين</title>
- <link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="سلة الموظفين">
 <meta name="claude:search" content="تطبيق عربي لحساب سلة المبيعات لكل موظف حسب التاريخ: المبلغ مقسوم على عدد الطلبات، والممتازة 14,000 فما فوق. يحتوي على إدخال يومي وتحليل برسوم وأرشيف وتصدير إكسل.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
@@ -44,8 +40,8 @@ button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
 .track i{position:absolute;inset:0 0 0 auto;border-radius:7px}
 .track u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg)}
 .del{flex:1;color:var(--bad);border-color:var(--bad)}
+.grp{margin:14px 0 0;padding:6px 10px;background:var(--ac);color:var(--on);border-radius:8px;text-align:center}
 .save{position:sticky;bottom:10px}.save button{width:100%}
-.ai-box{border:1px dashed var(--ac);background:rgba(14,110,126,0.06);border-radius:12px;padding:12px;margin-top:12px}
 </style>
 <main>
 <div><h1>سلة الموظفين</h1><div class="mu" id="status">جاري تحميل البيانات…</div></div>
@@ -59,18 +55,6 @@ button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
   <div class="flow"><span class="sq">مبلغ المبيعات</span>÷<span class="ci">عدد<br>الطلبات</span>=<span class="sq">السلة</span></div>
   <div class="flow" style="margin-top:12px"><span class="hex g">ممتازة<br>14,000+</span><span class="hex b">سيئة<br>أقل</span></div>
   <p class="mu" style="margin-bottom:0">مثال: 280,000 دينار ÷ 20 طلب = 14,000 ← ممتازة</p></div>
-
- <div class="card" id="ai-card" style="margin-top:14px">
-  <h2>الإدخال بالذكاء الاصطناعي 🤖</h2>
-  <p class="mu" style="margin:0 0 10px">صوّر ورقة أو شاشة فيها أسماء الموظفين وعدد الطلبات والمبالغ، والذكاء الاصطناعي راح ينزل الأرقام بالخانات تلقائياً.</p>
-  <input type="file" id="ai-file" accept="image/*" capture="environment" hidden>
-  <div class="row">
-   <button type="button" class="main" id="ai-btn" style="flex:1">📷 تصوير / رفع صورة</button>
-   <button type="button" id="ai-key-btn" title="إدخال أو تغيير مفتاح Gemini API">🔑 المفتاح</button>
-  </div>
-  <div class="mu" id="ai-status" style="margin-top:8px;font-weight:700"></div>
- </div>
-
  <div class="card" style="margin-top:14px"><div class="row"><label for="day">التاريخ</label><input type="date" id="day"></div>
   <p class="mu">قبل الساعة 6 الصبح يختار تاريخ اليوم السابق.</p><div id="list"></div></div>
  <div class="save" style="margin-top:10px"><button class="main" id="save">حفظ بيانات اليوم</button></div>
@@ -88,7 +72,7 @@ button.on,.main{background:var(--ac);border-color:var(--ac);color:var(--on)}
 <section id="v-arch" hidden><div class="card"><h2>الأيام المحفوظة</h2><div id="days"></div></div></section>
 
 <section id="v-staff" hidden><div class="card"><h2>الموظفين</h2>
- <div class="row"><input id="nn" placeholder="اسم الموظف" style="flex:1"><select id="ns"><option>صباحي</option><option>مسائي اتصال</option><option>مسائي بيجات</option><option>مسائي</option></select><button class="main" id="add">إضافة</button></div>
+ <div class="row"><input id="nn" placeholder="اسم الموظف" style="flex:1"><select id="ns"><option>اتصال صباحي</option><option>بيجات صباحي</option><option>مسائي اتصال</option><option>مسائي بيجات</option><option>منيو مسائي</option></select><button class="main" id="add">إضافة</button></div>
  <div id="staff"></div></div></section>
 </div>
 </main>
@@ -102,7 +86,7 @@ const NAMES={admin:'الإدارة',leader:'التيم ليدر',staff:'المو
 let role='staff';
 const T=14000,$=id=>document.getElementById(id);
 const M='مسائي اتصال',P='مسائي بيجات',S='صباحي';
-const SEED=[['رضا بسام',M],['جعفر عبدالرضا','مسائي'],['زينب احمد',S],['زمان حميد',P],['سجاد حسن',S],['نور وسام',S],['آمنة جميل',S],['زينب شهاب',S],['مصطفى سعد',M],['غيث عصام',M],['مرتضى عبد الرضا',M],['كاظم علي',P],['رسول باسم',P],['نسرين خالد',S],['حارث',M],['علي وليد',M],['مقتدى رحيم',S],['محمد عماد',P],['محمد حسين',P],['مصطفى جواد','مسائي']].map((x,i)=>({id:'e'+(i+1),n:x[0],s:x[1]}));
+const SEED=[['رضا بسام',M],['جعفر عبدالرضا','مسائي'],['زينب احمد',S],['زمان حميد',P],['سجاد حسن',S],['نور وسام',S],['آمنة جميل',S],['زينب شهاب',S],['مصطفى سعد',M],['غيث عصام',M],['مرتضى عبد الرضا',M],['كاظم علي',P],['رسول باسل',P],['نسرين خالد',S],['حارث',M],['علي وليد',M],['مقتدى رحيم',S],['محمد عماد',P],['محمد حسين',P],['مصطفى جواد','مسائي']].map((x,i)=>({id:'e'+(i+1),n:x[0],s:x[1]}));
 let staff=SEED,days={},draft={},db=null,dl=null,ready=false,local=false;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=iso(new Date(Date.now()-6*3600e3));
@@ -112,7 +96,7 @@ const f=n=>Math.round(n).toLocaleString('en-US');
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const rowOf=id=>draft[id]||(days[$('day').value]||{})[id]||{o:'',a:''};
 function mark(tag,r){const o=num(r.o),a=num(r.a);if(!o||!a){tag.className='tag mu';tag.textContent='—';return}const k=a/o;tag.className='tag '+(k>=T?'tg':'tb');tag.textContent=f(k)+(k>=T?' ممتازة':' سيئة')}
-function entry(){const L=$('list');L.textContent='';for(const e of staff){const r=rowOf(e.id),box=el('div','emp'),h=el('header');h.append(el('b',null,e.n),el('span','mu',e.s));box.append(h);const tag=el('div');
+function entry(){const L=$('list');L.textContent='';let grp='';for(const e of staff){if(e.s!==grp){grp=e.s;L.append(el('h2','grp',grp))}const r=rowOf(e.id),box=el('div','emp'),h=el('header');h.append(el('b',null,e.n),el('span','mu',e.s));box.append(h);const tag=el('div');
  const mk=(k,ph)=>{const i=el('input');i.id=k+'-'+e.id;i.inputMode='numeric';i.placeholder=ph;i.setAttribute('aria-label',ph+' '+e.n);i.value=r[k]||'';i.readOnly=role==='staff';i.oninput=()=>{draft[e.id]={...rowOf(e.id),[k]:i.value};mark(tag,draft[e.id])};return i};
  box.append(mk('o','عدد الطلبات'),mk('a','المبلغ'),tag);mark(tag,r);L.append(box)}}
 function collect(){const a=$('from').value,b=$('to').value,sum={},rows=[];for(const d of Object.keys(days).sort()){if(d<a||d>b)continue;for(const e of staff){const r=days[d][e.id];if(!r)continue;const o=num(r.o),m=num(r.a);if(!o||!m)continue;rows.push({d,e,o,m,k:m/o});const s=sum[e.id]||(sum[e.id]={e,o:0,m:0});s.o+=o;s.m+=m}}
@@ -126,8 +110,12 @@ function stats(){const R=$('report');R.textContent='';const s=collect();if(!s.li
  const low=s.list.filter(x=>x.k<T);if(low.length)d.append(el('p',null,'يحتاجون متابعة: '+low.map(x=>x.e.n+' (ينقصه '+f(T-x.k)+')').join('، ')));R.append(d);
  R.append(bars('سلة كل موظف',s.list.map(x=>[x.e.n,x.k])),bars('مقارنة الشفتات',Object.entries(s.sh).map(([n,v])=>[n,v.m/v.o])))}
 function arch(){const D=$('days');D.textContent='';const keys=Object.keys(days).sort().reverse();if(!keys.length)D.append(el('p','mu','بعد ما حفظت أي يوم.'));for(const k of keys){const b=el('button',null,k+' — '+Object.keys(days[k]).length+' موظف');b.style.cssText='width:100%;margin-top:8px';b.onclick=()=>{$('day').value=k;draft={};entry();show('entry')};D.append(b)}}
-function staffView(){const L=$('staff');L.textContent='';for(const e of staff){const r=el('div','row');r.style.cssText='justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;margin-top:8px';const b=el('button',null,'حذف');let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='تأكيد الحذف';return}saveStaff(staff.filter(x=>x.id!==e.id))};r.append(el('span',null,e.n+' · '+e.s),b);L.append(r)}}
-const paint=()=>{entry();stats();arch();staffView()};
+function staffView(){const L=$('staff');L.textContent='';for(const e of staff){const r=el('div','row');r.style.cssText='justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;margin-top:8px';const b=el('button',null,'حذف');let armed=false;b.onclick=()=>{if(!armed){armed=true;b.textContent='تأكيد الحذف';return}saveStaff(staff.filter(x=>x.id!==e.id))};r.append(el('span',null,e.n+' · '+e.s),b);b.hidden=e.id.startsWith('tl');L.append(r)}}
+const G=['اتصال صباحي','بيجات صباحي','مسائي اتصال','مسائي بيجات','منيو مسائي'];
+const ORDER=[['نور وسام',0],['زينب شهاب',0],['آمنة جميل',0],['زينب احمد',0],['سجاد حسن',0],['مقتدى رحيم',1],['نسرين خالد',1],['تيم ليدر / مسائي اتصال',2],['حارث',2],['غيث عصام',2],['مرتضى عبد الرضا',2],['مصطفى سعد',2],['رضا بسام',2],['علي وليد',2],['تيم ليدر / مسائي بيجات',3],['محمد حسين',3],['رسول باسل',3],['مصطفى جواد',3],['زمان حميد',3],['محمد عماد',3],['كاظم علي',3],['جعفر عبدالرضا',4]];
+function arrange(){const all=staff.map(e=>e.n==='رسول باسم'?{...e,n:'رسول باسل'}:e);ORDER.forEach(([n,g],i)=>{if(n.startsWith('تيم ليدر')&&!all.some(e=>e.n===n))all.push({id:'tl'+g,n,s:G[g]})});
+ const pos=e=>{const i=ORDER.findIndex(x=>x[0]===e.n);return i<0?999:i};staff=all.map(e=>pos(e)<999?{...e,s:G[ORDER[pos(e)][1]]}:e).sort((a,b)=>pos(a)-pos(b))}
+const paint=()=>{arrange();entry();stats();arch();staffView()};
 function show(v){for(const b of $('nav').children){b.classList.toggle('on',b.dataset.v===v);$('v-'+b.dataset.v).hidden=b.dataset.v!==v}if(v==='stats')stats()}
 $('nav').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
 $('day').onchange=()=>{draft={};entry()};$('from').onchange=$('to').onchange=stats;
@@ -159,75 +147,6 @@ $('xl').onclick=async()=>{if(!window.ExcelJS)return tell('مكتبة الإكس�
  return send(wb,s,'تم تجهيز ملف الإكسل ✓')};
 async function send(wb,s,done){try{const data=new Blob([await wb.xlsx.writeBuffer()]);if(!dl)return tell('التنزيل غير متاح بهاي الشاشة. افتح التطبيق من متصفح Chrome على claude.ai');await dl.save({filename:`سلة_الموظفين_${s.a}_${s.b}.xlsx`,data});tell(done)}
  catch(e){const c=e&&e.code;tell(c==='declined'?'التنزيل انلغى. اضغط تصدير ووافق على التنزيل':c==='host_unavailable'?'هذا التطبيق ما يگدر يحفظ ملفات. افتحه من المتصفح':'ما تنزل الملف ('+(c||e.message)+')')}}
-
-// ===== ميزة الذكاء الاصطناعي (Gemini API) =====
-const normAr=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim();
-function getApiKey(ask){
- let k=localStorage.getItem('gemini_api_key');
- if(!k||ask){
-  const v=prompt('أدخل مفتاح Gemini API Key (يُحفظ في جهازك فقط):',k||'');
-  if(v!==null){k=v.trim();if(k)localStorage.setItem('gemini_api_key',k);else localStorage.removeItem('gemini_api_key')}
- }
- return k;
-}
-$('ai-key-btn').onclick=()=>{const k=getApiKey(true);$('ai-status').textContent=k?'تم حفظ المفتاح على هذا الجهاز ✓':'تم مسح المفتاح'};
-$('ai-btn').onclick=()=>{if(!getApiKey(false))return;$('ai-file').click()};
-$('ai-file').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- const apiKey=getApiKey(false);if(!apiKey){e.target.value='';return}
- const st=$('ai-status');st.textContent='جاري قراءة الصورة واستخراج الأرقام... ⏳';
- $('ai-btn').disabled=true;
- try{
-  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});
-  const namesList=staff.map(x=>({id:x.id,name:x.n}));
-  const promptText=`أنت مساعد إدخال بيانات دقيق لمطاعم سندريلا.
-هذه قائمة الموظفين المعتمدة (id والاسم):
-${JSON.stringify(namesList)}
-
-استخرج من الصورة أسماء الموظفين وعدد طلباتهم ومبالغ مبيعاتهم، وطابق كل اسم مع أقرب موظف في القائمة المعتمدة وأرجع id الخاص به.
-أرجع النتيجة بصيغة JSON فقط بهذا الشكل بدون أي نص إضافي:
-[
-  {"id": "e1", "name": "الاسم في الصورة", "orders": 15, "amount": 250000}
-]
-ملاحظات:
-- حوّل الأرقام العربية (٠١٢٣٤٥٦٧٨٩) إلى إنجليزية.
-- أزل الفواصل والعملة من المبلغ.
-- إذا لم تجد قيمة واضحة ضع 0.
-- إذا لم يطابق الاسم أحداً في القائمة اترك "id": "".`;
-
-  const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-    contents:[{parts:[{text:promptText},{inline_data:{mime_type:file.type||'image/jpeg',data:b64}}]}],
-    generationConfig:{response_mime_type:'application/json'}
-   })
-  });
-  const data=await resp.json();
-  if(!resp.ok)throw new Error(data.error?.message||'خطأ في الاتصال بـ Gemini');
-  const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'[]';
-  const items=JSON.parse(text);
-  let matched=0,unmatched=[];
-  for(const it of items){
-   let emp=it.id?staff.find(x=>x.id===it.id):null;
-   if(!emp&&it.name){
-    const tn=normAr(it.name);
-    emp=staff.find(x=>normAr(x.n)===tn||normAr(x.n).includes(tn)||tn.includes(normAr(x.n)));
-   }
-   if(emp){
-    const o=num(it.orders),a=num(it.amount);
-    if(o||a){draft[emp.id]={o:o||'',a:a||''};matched++}
-   }else if(it.name){unmatched.push(it.name)}
-  }
-  entry();
-  st.textContent=`تم تنزيل أرقام ${matched} موظف ✓ راجعها واضغط "حفظ بيانات اليوم".`+(unmatched.length?` (غير مطابقة: ${unmatched.join('، ')})`:'');
- }catch(err){
-  st.textContent='صار خطأ: '+err.message;
- }finally{
-  $('ai-btn').disabled=false;e.target.value='';
- }
-};
-// ===============================================
-
 paint();
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
 const firebaseConfig = {
@@ -248,7 +167,7 @@ if(!window.firebase||firebaseConfig.apiKey==='PASTE_HERE'){say('لازم تلص�
 else{firebase.initializeApp(firebaseConfig);db=firebase.firestore();const auth=firebase.auth();let on=false;
  $('login').onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){say('الإيميل أو كلمة السر غلط')}};
  $('out').onclick=()=>auth.signOut();
- const access=()=>{const view=role==='staff',admin=role==='admin';$('save').hidden=view;$('xl').hidden=view;$('ai-card').hidden=view;$('delday').closest('.card').hidden=!admin;document.querySelector('[data-v=staff]').hidden=!admin};
+ const access=()=>{const view=role==='staff',admin=role==='admin';$('save').hidden=view;$('xl').hidden=view;$('delday').closest('.card').hidden=!admin;document.querySelector('[data-v=staff]').hidden=!admin};
  auth.onAuthStateChanged(u=>{if(u){role=ROLES[u.email]||'staff';access()}$('login').hidden=!!u;$('app').hidden=!u;if(u&&!on){on=true;start()}else if(!u){if(on)location.reload();else say('سجّل دخولك')}})}
 </script>
 
