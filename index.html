@@ -225,10 +225,8 @@ if ($('ai-file')) $('ai-file').onchange = async e => {
       } else if (it.name) { unmatched.push(it.name); }
     }
     if (typeof entry === 'function') entry();
-    if (st) st.textContent = `تم تنزيل أرقام ${matched} موظف ✓ راجعها واضغط "حفظ بيانات اليوم".` + (unmatched.length ? ` (غير مطابقة: ${unmatched.join('، ')})` : '');
-  } catch (err) {
-    if (st) st.textContent = 'صار خطأ: ' + err.message;
-  } finally {
+if (st) st.textContent = 'تم تنزيل أرقام ' + matched + ' موظف ✓ راجعها واضغط حفظ بيانات اليوم.' + (unmatched.length ? ' (غير مطابقة: ' + unmatched.join('، ') + ')' : '');
+} catch (err) { if (st) st.textContent = 'صار خطأ: ' + err.message; } finally {
     if ($('ai-btn')) $('ai-btn').disabled = false;
     e.target.value = '';
   }
