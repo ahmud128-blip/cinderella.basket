@@ -173,7 +173,6 @@ function start(){let a=false,b=false,m='';
  const typing=()=>document.activeElement&&document.activeElement.closest('#list');
  db.doc('meta/roster').onSnapshot(s=>{if(s.exists)staff=[...s.data().list];a=true;done();if(!typing())paint()},fail);
  db.collection('days').onSnapshot(q=>{days={};q.docs.forEach(d=>days[d.id]=d.data().rows);b=true;done();if(typing()){stats();arch()}else paint()},fail)}
-<script>
   if (!window.firebase || firebaseConfig.apiKey === 'PASTE_HERE') {
     say('لازم تلصق إعدادات Firebase داخل الملف أولاً.');
   } else {
