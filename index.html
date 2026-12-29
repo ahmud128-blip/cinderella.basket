@@ -192,23 +192,25 @@ function start(){let a=false,b=false,m='';
 
     $('out').onclick = () => auth.signOut();
 
-    auth.onAuthStateChanged(async u => {
-      if (u) {
-        $('login').hidden = true;
-        $('app').hidden = false;
-        let isAdmin = true;
-        try {
-          const doc = await db.doc('admins/' + u.uid).get();
-          if (doc.exists) isAdmin = doc.data().admin !== false;
-        } catch (_) {}
-if (typeof access === 'function') access(isAdmin); if (!window.__started) { window.__started = true; start(); } 
-      } else {
-        $('app').hidden = true;
-        $('login').hidden = false;
-window.__started = false;
-say('سجّل دخولك.');
-      }
-    });
+   auth.onAuthStateChanged(async u => {
+  if (u) {
+    $('login').hidden = true;
+    $('app').hidden = false;
+
+    const em = (u.email || '').toLowerCase();
+    if (em === 'ahmudali128@gmail.com') role = 'admin';
+    else if (em === 'leader@cinderella-basket.com') role = 'leader';
+    else role = 'staff';
+
+    if (typeof applyRole === 'function') applyRole();
+    if (!window.__started) { window.__started = true; start(); }
+  } else {
+    $('app').hidden = true;
+    $('login').hidden = false;
+    window.__started = false;
+    say('سجّل دخولك.');
+  }
+});
 
     if ($('save')) {
       $('save').onclick = async () => {
