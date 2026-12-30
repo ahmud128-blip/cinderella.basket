@@ -142,8 +142,16 @@ async function drop(keys){for(const k of keys){if(!local)await db.doc('days/'+k)
 danger('delday',()=>'متأكد؟ اضغط لحذف '+$('day').value,async()=>{const d=$('day').value;if(days[d])await drop([d]);draft={};say('انحذفت بيانات '+d)});
 danger('delall',()=>'متأكد من حذف كل الأيام؟ اضغط',async()=>{await drop(Object.keys(days));draft={};say('انحذفت كل البيانات')});
 function pic(s){const c=document.createElement('canvas'),H=90+s.list.length*30;c.width=760;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,760,H);x.direction='rtl';x.textAlign='right';x.fillStyle='#14252b';x.font='bold 20px Tahoma';x.fillText('سلة كل موظف (الخط = 14,000)',740,32);const max=Math.max(T*1.2,...s.list.map(v=>v.k));x.font='15px Tahoma';s.list.forEach((v,i)=>{const y=56+i*30,w=v.k/max*480;x.fillStyle='#14252b';x.fillText(v.e.n,740,y+14);x.fillStyle=v.k>=T?'#1d8a55':'#c4463a';x.fillRect(580-w,y,w,18);x.beginPath();x.arc(755,y+9,4,0,7);x.fill();x.fillText(f(v.k),575-w,y+14)});x.fillStyle='#14252b';x.fillRect(580-T/max*480,46,2,H-60);return{url:c.toDataURL('image/png'),w:760,h:H}}
-$('xl').onclick = async () => { if (!window.ExcelJS) return tell('مكتبة الإكسل ما تحملت، حدّث الصفحة'); tell('دا أجهّز الملف...');};
-if (Object.keys(draft).length) { const d = $('day').value; const ok = await savedDay(); if (!ok) return tell('أرقام اليوم ما انحفظت، اضغط حفظ وتأكد قبل التصدير'); if (d < $('from').value) $('from').value = d; if (d > $('to').value) $('to').value = d; }
+$('xl').onclick = async () => {
+  if (!window.ExcelJS) return tell('مكتبة الإكسل ما تحملت، حدّث الصفحة');
+  tell('دا أجهّز الملف...');
+  if (Object.keys(draft).length) {
+    const d = $('day').value;
+    const ok = await savedDay();
+    if (!ok) return tell('أرقام اليوم ما انحفظت، اضغط حفظ وتأكد قبل التصدير');
+    if (d < $('from').value) $('from').value = d;
+    if (d > $('to').value) $('to').value = d;
+  }
  const s=collect();
  const wb=new ExcelJS.Workbook();
 const sheet = (name, head, rows, col) => {
