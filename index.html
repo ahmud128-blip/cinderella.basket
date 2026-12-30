@@ -524,10 +524,9 @@ function start(){let a=false,b=false,m='';
         }
       } catch (err) {
         if (st) st.textContent = 'صار خطأ: ' + (err && err.message ? err.message : String(err));
-      } finally {
-        if ($('ai-btn')) $('ai-btn').disabled = false;
-        e.target.value = '';
-      }
-    };
+   } finally {
+    if ($('ai-btn')) $('ai-btn').disabled = false;
+    e.target.value = '';
   }
+};
 </script>
